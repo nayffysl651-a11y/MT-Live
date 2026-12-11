@@ -1,0 +1,20 @@
+<!-- زر لوحة الأونر -->
+<button id="ownerBtn" onclick="openOwner()" style="display:none">
+👑
+</button>
+
+<!-- لوحة التحكم -->
+<div id="ownerPanel" style="display:none">
+  <h2>👑 OWNER PANEL</h2>
+
+  <button onclick="addList()">➕ إنشاء قائمة</button>
+
+  <h3>إدارة القوائم</h3>
+  <div id="lists"></div>
+
+  <h3>تغيير ألوان الموقع</h3>
+  <input type="color" id="bgColor">
+  <button onclick="changeColor()">تطبيق اللون</button>
+
+  <button onclick="closeOwner()">إغلاق</button>
+</div>
