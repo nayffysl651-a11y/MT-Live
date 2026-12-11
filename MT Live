@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مستري تاون | بثوث السيرفر</title>
+
+  <!-- إعدادات التثبيت كتطبيق على الآيفون من Safari -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="مستري تاون" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #090c14;
+      --card: #121826;
+      --card-hover: #182134;
+      --accent: #a855f7;
+      --accent-2: #ef4444;
+      --live: #22c55e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(168, 85, 247, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #1b1130 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: calc(env(safe-area-inset-top) + 18px) 16px 40px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid var(--border);
+      color: #d8b4fe;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .filter-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: var(--card);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: rgba(168, 85, 247, 0.2);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .streams-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .stream-card {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stream-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stream-name {
+      font-size: 1.08rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      font-size: 0.72rem;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .live-pill {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+
+    .offline-pill {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--muted);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .stream-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .watch-btn {
+      text-decoration: none;
+      background: linear-gradient(135deg, #9333ea, #c026d3);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 10px 14px;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+
+    .install-tip {
+      margin-top: 20px;
+      background: rgba(18, 24, 38, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="badge">Mystery Town • بثوث السيرفر</div>
+    <h1>بثوث مستري تاون</h1>
+    <p class="subtitle">تابع البثوث المباشرة وقنوات الستريمرز في السيرفر</p>
+  </header>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="setFilter('all', this)">الكل</button>
+    <button class="filter-btn" onclick="setFilter('live', this)">مباشر الآن 🔴</button>
+    <button class="filter-btn" onclick="setFilter('offline', this)">غير متصل</button>
+  </div>
+
+  <div id="streams-container" class="streams-list"></div>
+
+  <div class="install-tip">
+    لتثبيت الصفحة على الآيفون من Safari: اضغط زر المشاركة ⬆️ ثم <b>إضافة إلى الصفحة الرئيسية</b>
+  </div>
+
+  <script>
+    // عدّل هذه القائمة بأسماء الستريمرز، المنصة، حالة البث (true أو false)، والرابط
+    const STREAMS = [
+      {
+        name: "ستريمر 1",
+        platform: "Kick",
+        title: "أحداث ومطاردات داخل مستري تاون",
+        isLive: true,
+        url: "https://kick.com"
+      },
+      {
+        name: "ستريمر 2",
+        platform: "YouTube",
+        title: "سيناريوهات ورول بلاي السيرفر",
+        isLive: false,
+        url: "https://youtube.com"
+      },
+      {
+        name: "ستريمر 3",
+        platform: "Twitch",
+        title: "بث مسائي وتفاعل مع المتابعين",
+        isLive: false,
+        url: "https://twitch.tv"
+      }
+    ];
+
+    let currentFilter = 'all';
+
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderStreams();
+    }
+
+    function renderStreams() {
+      const container = document.getElementById('streams-container');
+      const filtered = STREAMS.filter(s => {
+        if (currentFilter === 'live') return s.isLive;
+        if (currentFilter === 'offline') return !s.isLive;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="stream-card"><span class="stream-meta">لا توجد بثوث مطابقة لهذا الفلتر حالياً.</span></div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(s => `
+        <div class="stream-card">
+          <div class="stream-info">
+            <div class="stream-name">
+              <span>${s.name}</span>
+              <span class="status-pill ${s.isLive ? 'live-pill' : 'offline-pill'}">
+                ${s.isLive ? '● مباشر' : 'أوفلاين'}
+              </span>
+            </div>
+            <div class="stream-meta">${s.platform} • ${s.title}</div>
+          </div>
+          <a class="watch-btn" href="${s.url}" target="_blank" rel="noopener noreferrer">دخول البث</a>
+        </div>
+      `).join('');
+    }
+
+    renderStreams();
+  </script>
+</body>
+</html>
