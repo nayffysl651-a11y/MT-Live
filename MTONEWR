@@ -1,15 +1,22 @@
 <!-- MT LIVE OWNER PANEL -->
 
 <style>
+
 #owner-secret-btn {
   position:fixed;
-  bottom:5px;
-  right:5px;
-  opacity:0.03;
-  z-index:99999;
+  bottom:20px;
+  right:20px;
+  width:55px;
+  height:55px;
+  opacity:1;
+  background:#793cff;
+  color:white;
+  border:2px solid #b68aff;
+  border-radius:50%;
+  font-size:25px;
+  z-index:999999;
   cursor:pointer;
 }
-
 #mt-owner-panel {
   display:none;
   position:fixed;
