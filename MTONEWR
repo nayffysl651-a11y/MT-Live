@@ -1,0 +1,551 @@
+<!-- MT LIVE OWNER PANEL -->
+
+<style>
+#owner-secret-btn {
+  position:fixed;
+  bottom:5px;
+  right:5px;
+  opacity:0.03;
+  z-index:99999;
+  cursor:pointer;
+}
+
+#mt-owner-panel {
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:999999;
+  background:#0c0915;
+  color:white;
+  direction:rtl;
+  overflow:auto;
+  padding:20px;
+  font-family:Arial;
+}
+
+.owner-box {
+  max-width:900px;
+  margin:30px auto;
+  background:#191326;
+  border:1px solid #7543c7;
+  border-radius:16px;
+  padding:20px;
+}
+
+.owner-input {
+  width:100%;
+  padding:13px;
+  margin:8px 0;
+  border:1px solid #7543c7;
+  border-radius:9px;
+  background:#241b32;
+  color:white;
+  box-sizing:border-box;
+}
+
+.owner-btn {
+  background:#793cff;
+  color:white;
+  border:0;
+  padding:12px 17px;
+  border-radius:9px;
+  cursor:pointer;
+  margin:5px;
+}
+
+.owner-list {
+  background:#251b35;
+  border:1px solid #7040a8;
+  border-radius:12px;
+  padding:15px;
+  margin:12px 0;
+}
+
+.owner-close {
+  background:#c83250;
+}
+
+.owner-title {
+  color:#b68aff;
+  text-align:center;
+}
+
+</style>
+
+<button id="owner-secret-btn"
+onclick="document.getElementById('owner-login').style.display='block'">
+👑
+</button>
+
+<div id="owner-login" style="
+display:none;
+position:fixed;
+inset:0;
+background:#080611;
+z-index:1000000;
+direction:rtl;
+color:white;
+padding:30px;
+">
+
+<div class="owner-box">
+
+<h2 class="owner-title">👑 OWNER LOGIN</h2>
+
+<input id="owner-email"
+class="owner-input"
+type="email"
+placeholder="إيميل الأونر">
+
+<input id="owner-password"
+class="owner-input"
+type="password"
+placeholder="كلمة المرور">
+
+<button class="owner-btn" onclick="ownerLogin()">
+تسجيل الدخول
+</button>
+
+<button class="owner-btn owner-close"
+onclick="document.getElementById('owner-login').style.display='none'">
+إغلاق
+</button>
+
+<p id="login-message"></p>
+
+</div>
+</div>
+
+<div id="mt-owner-panel">
+
+<div class="owner-box">
+
+<h1 class="owner-title">👑 MT LIVE</h1>
+<h3 style="text-align:center">OWNER CONTROL PANEL</h3>
+
+<button class="owner-btn owner-close"
+onclick="ownerLogout()">تسجيل الخروج</button>
+
+<hr>
+
+<h2>📋 إدارة القوائم</h2>
+
+<input id="new-list"
+class="owner-input"
+placeholder="اسم القائمة الجديدة">
+
+<button class="owner-btn" onclick="createList()">
+➕ إنشاء قائمة
+</button>
+
+<div id="owner-lists"></div>
+
+<hr>
+
+<h2>🎨 تخصيص الألوان</h2>
+
+<label>لون الخلفية</label>
+<input type="color" id="bg-color">
+
+<label>اللون الأساسي</label>
+<input type="color" id="main-color">
+
+<label>لون النصوص</label>
+<input type="color" id="text-color">
+
+<button class="owner-btn" onclick="saveColors()">
+حفظ الألوان
+</button>
+
+</div>
+</div>
+
+<div id="mt-live-lists"></div>
+
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+
+import {
+ getAuth,
+ signInWithEmailAndPassword,
+ signOut,
+ onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+
+import {
+ getFirestore,
+ doc,
+ getDoc,
+ setDoc,
+ onSnapshot
+} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+
+/* ضع بيانات Firebase هنا */
+
+const firebaseConfig = {
+ apiKey: "YOUR_API_KEY",
+ authDomain: "YOUR_PROJECT.firebaseapp.com",
+ projectId: "YOUR_PROJECT_ID",
+ storageBucket: "YOUR_PROJECT.firebasestorage.app",
+ messagingSenderId: "YOUR_SENDER_ID",
+ appId: "YOUR_APP_ID"
+};
+
+
+/* إعدادات الأونر */
+
+const OWNER_EMAIL = "OWNER_EMAIL";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const dataRef = doc(db, "mtlive", "main");
+
+let lists = [];
+let colors = {
+ background:"#0c0915",
+ primary:"#793cff",
+ text:"#ffffff"
+};
+
+let stopListening = null;
+
+const $ = id => document.getElementById(id);
+
+
+/* تسجيل الدخول */
+
+window.ownerLogin = async function() {
+
+ const email = $("owner-email").value.trim();
+ const password = $("owner-password").value;
+
+ try {
+
+  if(email.toLowerCase() !== OWNER_EMAIL.toLowerCase()) {
+   throw new Error("هذا الحساب ليس حساب الأونر");
+  }
+
+  await signInWithEmailAndPassword(auth,email,password);
+
+  $("owner-login").style.display="none";
+
+ } catch(error) {
+
+  $("login-message").textContent="فشل الدخول: "+error.message;
+
+ }
+
+};
+
+
+/* التحقق من الأونر */
+
+onAuthStateChanged(auth, async user => {
+
+ if(user && user.email?.toLowerCase() === OWNER_EMAIL.toLowerCase()) {
+
+  $("mt-owner-panel").style.display="block";
+  $("owner-login").style.display="none";
+
+  startListening();
+
+ } else {
+
+  $("mt-owner-panel").style.display="none";
+
+  if(stopListening) {
+   stopListening();
+   stopListening=null;
+  }
+
+ }
+
+});
+
+
+/* تسجيل الخروج */
+
+window.ownerLogout = async function() {
+ await signOut(auth);
+};
+
+
+/* قراءة البيانات مباشرة */
+
+function startListening() {
+
+ if(stopListening) stopListening();
+
+ stopListening = onSnapshot(dataRef, snapshot => {
+
+  if(snapshot.exists()) {
+
+   const data = snapshot.data();
+
+   lists = data.lists || [];
+   colors = data.colors || colors;
+
+  } else {
+
+   lists=[];
+   saveData();
+
+  }
+
+  renderLists();
+  renderPublicLists();
+  applyColors();
+
+ });
+
+}
+
+
+/* حفظ البيانات */
+
+async function saveData() {
+
+ if(auth.currentUser?.email?.toLowerCase() !== OWNER_EMAIL.toLowerCase()) {
+  return;
+ }
+
+ await setDoc(dataRef,{
+  lists,
+  colors
+ });
+
+}
+
+
+/* إنشاء قائمة */
+
+window.createList = async function() {
+
+ const name = $("new-list").value.trim();
+
+ if(!name) return alert("اكتب اسم القائمة");
+
+ lists.push({
+  id:crypto.randomUUID(),
+  name,
+  names:[]
+ });
+
+ $("new-list").value="";
+
+ await saveData();
+
+};
+
+
+/* حذف قائمة */
+
+window.deleteList = async function(id) {
+
+ if(!confirm("هل تريد حذف هذه القائمة؟")) return;
+
+ lists=lists.filter(list=>list.id!==id);
+
+ await saveData();
+
+};
+
+
+/* تعديل القائمة */
+
+window.renameList = async function(id) {
+
+ const list=lists.find(l=>l.id===id);
+
+ const name=prompt("الاسم الجديد:",list.name);
+
+ if(!name?.trim()) return;
+
+ list.name=name.trim();
+
+ await saveData();
+
+};
+
+
+/* إضافة اسم */
+
+window.addName = async function(id) {
+
+ const list=lists.find(l=>l.id===id);
+
+ const name=prompt("أدخل الاسم:");
+
+ if(!name?.trim()) return;
+
+ list.names.push(name.trim());
+
+ await saveData();
+
+};
+
+
+/* تعديل اسم */
+
+window.editName = async function(id,index) {
+
+ const list=lists.find(l=>l.id===id);
+
+ const name=prompt("الاسم الجديد:",list.names[index]);
+
+ if(!name?.trim()) return;
+
+ list.names[index]=name.trim();
+
+ await saveData();
+
+};
+
+
+/* حذف اسم */
+
+window.removeName = async function(id,index) {
+
+ const list=lists.find(l=>l.id===id);
+
+ list.names.splice(index,1);
+
+ await saveData();
+
+};
+
+
+/* عرض لوحة التحكم */
+
+function renderLists() {
+
+ $("owner-lists").innerHTML="";
+
+ lists.forEach(list=>{
+
+  const div=document.createElement("div");
+
+  div.className="owner-list";
+
+  const title=document.createElement("h3");
+  title.textContent=list.name;
+  div.appendChild(title);
+
+  const buttons=[
+   ["تعديل الاسم",()=>renameList(list.id)],
+   ["حذف القائمة",()=>deleteList(list.id)],
+   ["إضافة اسم",()=>addName(list.id)]
+  ];
+
+  buttons.forEach(([label,action])=>{
+   const btn=document.createElement("button");
+   btn.className="owner-btn";
+   btn.textContent=label;
+   btn.onclick=action;
+   div.appendChild(btn);
+  });
+
+  list.names.forEach((name,index)=>{
+
+   const row=document.createElement("p");
+   row.textContent=name+" ";
+
+   const edit=document.createElement("button");
+   edit.className="owner-btn";
+   edit.textContent="تعديل";
+   edit.onclick=()=>editName(list.id,index);
+
+   const del=document.createElement("button");
+   del.className="owner-btn owner-close";
+   del.textContent="حذف";
+   del.onclick=()=>removeName(list.id,index);
+
+   row.append(edit,del);
+   div.appendChild(row);
+
+  });
+
+  $("owner-lists").appendChild(div);
+
+ });
+
+}
+
+
+/* عرض القوائم للزوار */
+
+function renderPublicLists() {
+
+ const container=$("mt-live-lists");
+
+ container.innerHTML="";
+
+ lists.forEach(list=>{
+
+  const section=document.createElement("section");
+
+  section.style.cssText=`
+   background:#191326;
+   color:${colors.text};
+   padding:18px;
+   margin:15px;
+   border-radius:12px;
+  `;
+
+  const heading=document.createElement("h3");
+  heading.textContent=list.name;
+
+  section.appendChild(heading);
+
+  list.names.forEach(name=>{
+
+   const p=document.createElement("p");
+   p.textContent=name;
+   section.appendChild(p);
+
+  });
+
+  container.appendChild(section);
+
+ });
+
+}
+
+
+/* تغيير الألوان */
+
+window.saveColors = async function() {
+
+ colors.background=$("bg-color").value;
+ colors.primary=$("main-color").value;
+ colors.text=$("text-color").value;
+
+ await saveData();
+
+ applyColors();
+
+};
+
+
+function applyColors() {
+
+ document.documentElement.style.setProperty(
+  "--mt-primary",colors.primary
+ );
+
+ document.documentElement.style.setProperty(
+  "--mt-text",colors.text
+ );
+
+ $("bg-color").value=colors.background;
+ $("main-color").value=colors.primary;
+ $("text-color").value=colors.text;
+
+}
+
+</script>
